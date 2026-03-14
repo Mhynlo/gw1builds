@@ -6,6 +6,8 @@
  */
 
 import { createClient } from '@/lib/supabase/server'
+import { getDemoBuildsPage } from '@/lib/demo/data'
+import { isDemoMode } from '@/lib/demo/mode'
 import type { BuildListItem } from '@/types/database'
 
 export type BuildSortType = 'popular' | 'recent'
@@ -39,6 +41,11 @@ export async function getBuilds(
   options: GetBuildsOptions
 ): Promise<GetBuildsResult> {
   const { type, offset = 0, limit = 20 } = options
+
+  if (isDemoMode()) {
+    return getDemoBuildsPage(type, offset, limit)
+  }
+
   const supabase = await createClient()
 
   let query = supabase

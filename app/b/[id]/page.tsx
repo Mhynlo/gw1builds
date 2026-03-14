@@ -19,6 +19,7 @@ import {
   recordBuildView,
   hasUserStarredBuild,
 } from '@/lib/services/builds'
+import { isDemoMode } from '@/lib/demo/mode'
 import { getSkillsByIds, type Skill } from '@/lib/gw/skills'
 import { createClient } from '@/lib/supabase/server'
 import { PROFESSION_COLORS, SITE_URL } from '@/lib/constants'
@@ -145,6 +146,7 @@ async function getSkillsForBuild(
  */
 export default async function BuildPage({ params }: BuildPageProps) {
   const { id } = await params
+  const demoMode = isDemoMode()
 
   const build = await getBuildById(id)
 
@@ -160,15 +162,14 @@ export default async function BuildPage({ params }: BuildPageProps) {
     'unknown'
 
   // Run independent operations in parallel
-  const [skillMap, supabase] = await Promise.all([
-    getSkillsForBuild(build.bars as SkillBar[]),
-    createClient(),
-  ])
+  const skillMap = await getSkillsForBuild(build.bars as SkillBar[])
+  let user = null
 
-  // Get user (required for isOwner and star check)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  if (!demoMode) {
+    const supabase = await createClient()
+    const { data } = await supabase.auth.getUser()
+    user = data.user
+  }
 
   const isOwner = user?.id === build.author_id
   const isCollaborator = build.collaborators?.some(c => c.user_id === user?.id) ?? false
@@ -197,6 +198,7 @@ export default async function BuildPage({ params }: BuildPageProps) {
       initialStarred={initialStarred}
       starCount={build.star_count}
       isAuthenticated={!!user}
+      demoMode={demoMode}
     />
   )
 }

@@ -6,6 +6,8 @@
  */
 
 import { NextResponse } from 'next/server'
+import { demoModeNotImplementedResponse } from '@/lib/demo/http'
+import { isDemoMode } from '@/lib/demo/mode'
 import { createClient } from '@/lib/supabase/server'
 import {
   getBuildById,
@@ -21,6 +23,10 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string; collaboratorId: string }> }
 ) {
+  if (isDemoMode()) {
+    return demoModeNotImplementedResponse()
+  }
+
   const { id, collaboratorId } = await params
   try {
     const supabase = await createClient()

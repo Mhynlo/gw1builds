@@ -21,6 +21,7 @@ import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { User } from '@/types/database'
 
 interface AuthContextValue {
+  demoMode: boolean
   user: SupabaseUser | null
   profile: User | null
   signInWithGoogle: () => Promise<void>
@@ -32,19 +33,28 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-// Singleton Supabase client at module level
-const supabase = createClient()
+let supabaseClient: ReturnType<typeof createClient> | null = null
+
+function getSupabaseClient() {
+  if (!supabaseClient) {
+    supabaseClient = createClient()
+  }
+
+  return supabaseClient
+}
 
 interface AuthProviderProps {
   children: ReactNode
   initialUser: SupabaseUser | null
   initialProfile: User | null
+  demoMode?: boolean
 }
 
 export function AuthProvider({
   children,
   initialUser,
   initialProfile,
+  demoMode = false,
 }: AuthProviderProps) {
   // Initialize with server-provided data (no async fetch needed)
   const [user, setUser] = useState<SupabaseUser | null>(initialUser)
@@ -55,9 +65,13 @@ export function AuthProvider({
   // IMPORTANT: Never use async/await inside onAuthStateChange - it causes deadlocks
   // See: https://github.com/supabase/supabase/issues/35754
   useEffect(() => {
+    if (demoMode) {
+      return
+    }
+
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = getSupabaseClient().auth.onAuthStateChange((event, session) => {
       // Only handle actual auth state changes, NOT token refreshes
       // TOKEN_REFRESHED is excluded because:
       // 1. The user object doesn't change on token refresh (just the JWT)
@@ -72,7 +86,7 @@ export function AuthProvider({
           // Use .then() instead of await to avoid deadlock
           // Wrap in Promise.resolve to ensure .catch() is available
           Promise.resolve(
-            supabase
+            getSupabaseClient()
               .from('users')
               .select('*')
               .eq('id', currentUser.id)
@@ -81,7 +95,7 @@ export function AuthProvider({
             .then(({ data: profileData }) => {
               setProfile(profileData)
             })
-            .catch((error) => {
+            .catch(error => {
               console.error('Failed to fetch profile:', error)
               setProfile(null)
             })
@@ -94,10 +108,14 @@ export function AuthProvider({
     return () => {
       subscription.unsubscribe()
     }
-  }, [])
+  }, [demoMode])
 
   const signInWithOAuth = useCallback(
     async (provider: 'google' | 'discord') => {
+      if (demoMode) return
+
+      const supabase = getSupabaseClient()
+
       // Include search params so shared URLs are preserved through OAuth
       const nextPath = window.location.pathname + window.location.search
       const { error } = await supabase.auth.signInWithOAuth({
@@ -112,7 +130,7 @@ export function AuthProvider({
         throw error
       }
     },
-    []
+    [demoMode]
   )
 
   const signInWithGoogle = useCallback(
@@ -127,6 +145,12 @@ export function AuthProvider({
 
   const signInWithEmail = useCallback(
     async (email: string): Promise<{ error: Error | null }> => {
+      if (demoMode) {
+        return { error: new Error('Demo mode is read-only') }
+      }
+
+      const supabase = getSupabaseClient()
+
       // Include search params so shared URLs are preserved through magic link
       const nextPath = window.location.pathname + window.location.search
       const { error } = await supabase.auth.signInWithOtp({
@@ -143,12 +167,14 @@ export function AuthProvider({
 
       return { error: null }
     },
-    []
+    [demoMode]
   )
 
   const signOut = useCallback(async () => {
+    if (demoMode) return
+
     // Brief delay to show logout spinner (feels more intentional)
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise(resolve => setTimeout(resolve, 500))
 
     // Clear all Supabase auth cookies directly
     // This bypasses the Supabase client which can deadlock
@@ -169,10 +195,12 @@ export function AuthProvider({
 
     // Redirect to home
     window.location.href = '/'
-  }, [])
+  }, [demoMode])
 
   const refreshProfile = useCallback(async () => {
-    if (!user) return
+    if (demoMode || !user) return
+
+    const supabase = getSupabaseClient()
 
     const { data: profileData } = await supabase
       .from('users')
@@ -181,11 +209,12 @@ export function AuthProvider({
       .single()
 
     setProfile(profileData)
-  }, [user])
+  }, [demoMode, user])
 
   return (
     <AuthContext.Provider
       value={{
+        demoMode,
         user,
         profile,
         signInWithGoogle,

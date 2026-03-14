@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 
 export function Header() {
-  const { user, profile, signOut } = useAuth()
+  const { demoMode, user, profile, signOut } = useAuth()
   const { openModal } = useAuthModal()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -59,6 +59,11 @@ export function Header() {
   }
 
   const handleFeedbackClick = () => {
+    if (demoMode) {
+      toast.info('Feedback is disabled in demo mode')
+      return
+    }
+
     if (user) {
       setFeedbackModalOpen(true)
     } else {
@@ -229,9 +234,10 @@ export function Header() {
               <Button
                 variant="secondary"
                 size="md"
-                onClick={() => openModal('/my-builds')}
+                disabled={demoMode}
+                onClick={demoMode ? undefined : () => openModal('/my-builds')}
               >
-                Sign In
+                {demoMode ? 'Demo Mode' : 'Sign In'}
               </Button>
             )}
           </div>

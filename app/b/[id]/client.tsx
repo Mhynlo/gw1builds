@@ -54,6 +54,8 @@ interface BuildPageClientProps {
   starCount: number
   /** Whether user is authenticated */
   isAuthenticated: boolean
+  /** Whether the environment is read-only demo mode */
+  demoMode: boolean
 }
 
 export function BuildPageClient({
@@ -65,6 +67,7 @@ export function BuildPageClient({
   initialStarred,
   starCount,
   isAuthenticated,
+  demoMode,
 }: BuildPageClientProps) {
   // Calculate total players to determine if this is a team build
   const totalPlayers = build.bars.reduce(
@@ -91,6 +94,11 @@ export function BuildPageClient({
   }, [])
 
   const handleReportClick = () => {
+    if (demoMode) {
+      toast.info('Reporting is disabled in demo mode')
+      return
+    }
+
     if (!isAuthenticated) {
       // Open auth modal - user can report after logging in
       openModal()
@@ -177,6 +185,7 @@ export function BuildPageClient({
               initialStarred={initialStarred}
               starCount={starCount}
               isAuthenticated={isAuthenticated}
+              demoMode={demoMode}
             />
           </div>
         </div>
@@ -201,6 +210,7 @@ export function BuildPageClient({
           initialStarred={initialStarred}
           starCount={starCount}
           isAuthenticated={isAuthenticated}
+          demoMode={demoMode}
         />
       </div>
 
@@ -303,6 +313,7 @@ export function BuildPageClient({
               onClick={handleReportClick}
               leftIcon={<Flag className="w-3.5 h-3.5" />}
               noLift
+              disabled={demoMode}
             >
               Report
             </Button>
@@ -329,17 +340,24 @@ function PageActions({
   initialStarred,
   starCount,
   isAuthenticated,
+  demoMode,
 }: {
   build: BuildWithAuthor
   canEdit: boolean
   initialStarred: boolean
   starCount: number
   isAuthenticated: boolean
+  demoMode: boolean
 }) {
   const router = useRouter()
   const { openModal } = useAuthModal()
 
   const handleStarChange = async () => {
+    if (demoMode) {
+      toast.info('Starring is disabled in demo mode')
+      throw new Error('Demo mode is read-only')
+    }
+
     const response = await fetch(`/api/builds/${build.id}/star`, {
       method: 'POST',
     })
@@ -376,8 +394,11 @@ function PageActions({
         count={starCount}
         isStarred={initialStarred}
         onStarChange={handleStarChange}
-        onUnauthenticatedClick={isAuthenticated ? undefined : openModal}
+        onUnauthenticatedClick={
+          demoMode ? undefined : isAuthenticated ? undefined : openModal
+        }
         size="sm"
+        disabled={demoMode}
       />
 
       <OverflowMenu
@@ -389,7 +410,7 @@ function PageActions({
             onClick: handleCopyLink,
             successLabel: 'Copied!',
           },
-          ...(canEdit
+          ...(!demoMode && canEdit
             ? [
                 {
                   label: 'Edit',
@@ -399,12 +420,16 @@ function PageActions({
                 },
               ]
             : []),
-          {
-            label: 'Use as Template',
-            icon: <Copy className="w-4 h-4" />,
-            onClick: handleUseAsTemplate,
-            successLabel: 'Creating...',
-          },
+          ...(!demoMode
+            ? [
+                {
+                  label: 'Use as Template',
+                  icon: <Copy className="w-4 h-4" />,
+                  onClick: handleUseAsTemplate,
+                  successLabel: 'Creating...',
+                },
+              ]
+            : []),
         ]}
       />
     </div>

@@ -18,6 +18,8 @@
  */
 
 import { NextResponse } from 'next/server'
+import { demoModeNotImplementedResponse } from '@/lib/demo/http'
+import { isDemoMode } from '@/lib/demo/mode'
 import { createClient } from '@/lib/supabase/server'
 import {
   validateUsername,
@@ -27,6 +29,10 @@ import { containsProfanity } from '@/lib/validations/profanity'
 import { removeControlChars } from '@/lib/security'
 
 export async function POST(request: Request) {
+  if (isDemoMode()) {
+    return demoModeNotImplementedResponse()
+  }
+
   try {
     const supabase = await createClient()
 

@@ -14,6 +14,8 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { nanoid } from 'nanoid'
+import { getDemoBuildById, getDemoBuildsForSearch } from '@/lib/demo/data'
+import { isDemoMode } from '@/lib/demo/mode'
 import type {
   Build,
   BuildInsert,
@@ -128,6 +130,10 @@ export const getBuildById = cache(async function getBuildById(
       `[getBuildById] Invalid ID format: "${id}" (expected ${BUILD_ID_LENGTH} chars)`
     )
     return null
+  }
+
+  if (isDemoMode()) {
+    return getDemoBuildById(id)
   }
 
   const supabase = await createClient()
@@ -249,6 +255,10 @@ export async function getRecentBuilds(limit = 20): Promise<BuildListItem[]> {
  * @returns Array of all published builds for search
  */
 export async function getAllPublishedBuildsForSearch(): Promise<BuildListItem[]> {
+  if (isDemoMode()) {
+    return getDemoBuildsForSearch()
+  }
+
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -447,6 +457,10 @@ export async function hasUserStarredBuild(
   userId: string,
   buildId: string
 ): Promise<boolean> {
+  if (isDemoMode()) {
+    return false
+  }
+
   if (!userId || !buildId) return false
 
   const supabase = await createClient()
@@ -751,6 +765,10 @@ export async function recordBuildView(
   id: string,
   clientIP: string
 ): Promise<boolean> {
+  if (isDemoMode()) {
+    return false
+  }
+
   if (!id || !clientIP) return false
 
   const supabase = await createClient()

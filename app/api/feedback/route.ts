@@ -10,6 +10,8 @@
  */
 
 import { NextResponse } from 'next/server'
+import { demoModeNotImplementedResponse } from '@/lib/demo/http'
+import { isDemoMode } from '@/lib/demo/mode'
 import {
   submitFeedback,
   FeedbackServiceError,
@@ -19,6 +21,10 @@ import {
 const VALID_TYPES: FeedbackType[] = ['general', 'bug', 'feature_request']
 
 export async function POST(request: Request) {
+  if (isDemoMode()) {
+    return demoModeNotImplementedResponse()
+  }
+
   try {
     // Parse body
     let body: unknown

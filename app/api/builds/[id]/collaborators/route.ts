@@ -7,6 +7,8 @@
  */
 
 import { NextResponse } from 'next/server'
+import { demoModeNotImplementedResponse } from '@/lib/demo/http'
+import { isDemoMode } from '@/lib/demo/mode'
 import { createClient } from '@/lib/supabase/server'
 import {
   getBuildById,
@@ -69,6 +71,10 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (isDemoMode()) {
+    return demoModeNotImplementedResponse()
+  }
+
   const { id } = await params
   try {
     const supabase = await createClient()

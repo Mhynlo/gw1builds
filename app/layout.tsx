@@ -4,6 +4,7 @@ import { GeistMono } from 'geist/font/mono'
 import { Toaster } from 'sonner'
 import { Analytics } from '@vercel/analytics/next'
 import { createClient } from '@/lib/supabase/server'
+import { DEMO_MODE_MESSAGE, isDemoMode } from '@/lib/demo/mode'
 import { AuthProvider } from '@/components/providers/auth-provider'
 import { AuthModalProvider } from '@/components/auth/auth-modal'
 import { ThankYouModal } from '@/components/thank-you-modal'
@@ -62,21 +63,23 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // Fetch session on server - this is fast and uses HTTP-only cookies
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  // Fetch profile if user exists
   let profile = null
-  if (user) {
-    const { data } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', user.id)
-      .single()
-    profile = data
+  let user = null
+  const demoMode = isDemoMode()
+
+  if (!demoMode) {
+    const supabase = await createClient()
+    const { data } = await supabase.auth.getUser()
+    user = data.user
+
+    if (user) {
+      const { data: profileData } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .single()
+      profile = profileData
+    }
   }
 
   return (
@@ -85,9 +88,18 @@ export default async function RootLayout({
       className={`${GeistSans.variable} ${GeistMono.variable} ${buildWarsFont.variable}`}
     >
       <body className="antialiased min-h-dvh bg-background font-sans dot-grid-subtle flex flex-col">
-        <AuthProvider initialUser={user} initialProfile={profile}>
+        <AuthProvider
+          initialUser={user}
+          initialProfile={profile}
+          demoMode={demoMode}
+        >
           <AuthModalProvider>
             <Header />
+            {demoMode && (
+              <div className="border-b border-accent-gold/30 bg-accent-gold/10 px-4 py-2 text-center text-xs text-text-secondary">
+                {DEMO_MODE_MESSAGE}
+              </div>
+            )}
             <main className="pt-16 flex-1">{children}</main>
             <Footer />
             <ThankYouModal />

@@ -1,6 +1,8 @@
 'use server'
 
 import { getAllPublishedBuildsForSearch } from '@/lib/services/builds'
+import { getDemoBuildsForSearch } from '@/lib/demo/data'
+import { isDemoMode } from '@/lib/demo/mode'
 import { getPvxBuildsForSearch } from '@/lib/pvx'
 import type { BuildListItem } from '@/types/database'
 import type { SearchableBuild } from '@/lib/search/build-search'
@@ -18,7 +20,9 @@ export async function loadBuildsForSearch(): Promise<{
   pvx: SearchableBuild[]
 }> {
   const [dbBuilds, pvxBuilds] = await Promise.all([
-    getAllPublishedBuildsForSearch(),
+    isDemoMode()
+      ? Promise.resolve(getDemoBuildsForSearch())
+      : getAllPublishedBuildsForSearch(),
     getPvxBuildsForSearch(),
   ])
 

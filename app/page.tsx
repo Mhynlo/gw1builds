@@ -8,6 +8,7 @@ import { Container } from '@/components/layout/container'
 import { Button } from '@/components/ui'
 import { BuildFeed } from '@/components/build/build-feed'
 import { BuildSearchTrigger } from '@/components/build/build-search-trigger'
+import { isDemoMode } from '@/lib/demo/mode'
 import { getBuilds, type BuildSortType } from '@/lib/supabase/queries'
 import { loadBuildsForSearch } from '@/lib/actions/search'
 
@@ -19,6 +20,7 @@ export default async function HomePage({
   // Read and validate tab parameter
   const { tab } = await searchParams
   const initialTab: BuildSortType = tab === 'recent' ? 'recent' : 'popular'
+  const demoMode = isDemoMode()
 
   // Fetch builds for the selected tab
   const { builds, nextOffset } = await getBuilds({ type: initialTab, limit: 20 })
@@ -45,14 +47,15 @@ export default async function HomePage({
               />
             </div>
             <Button
-              href="/new"
+              href={demoMode ? undefined : '/new'}
               variant="primary"
               size="lg"
               leftIcon={<Plus className="w-4 h-4 sm:w-5 sm:h-5" />}
               className="flex-shrink-0 whitespace-nowrap"
               showNavigationLoading
+              disabled={demoMode}
             >
-              Create
+              {demoMode ? 'Read Only' : 'Create'}
             </Button>
           </div>
         </Container>

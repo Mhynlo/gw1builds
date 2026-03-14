@@ -12,6 +12,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { demoModeNotImplementedResponse } from '@/lib/demo/http'
+import { isDemoMode } from '@/lib/demo/mode'
 import { getBuilds, type BuildSortType } from '@/lib/supabase/queries'
 import { createBuild, addCollaborator, ValidationError } from '@/lib/services/builds'
 import { createClient } from '@/lib/supabase/server'
@@ -45,6 +47,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (isDemoMode()) {
+    return demoModeNotImplementedResponse()
+  }
+
   try {
     // Check authentication
     const supabase = await createClient()
