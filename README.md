@@ -86,6 +86,23 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) to run it locally. You need to create your Supabase project and update the `.env.local` file with your Supabase credentials.
 
+## Podman
+
+Quick start:
+
+```bash
+# Dev
+podman build --target dev -t gw1builds:dev .
+podman run --rm -it -p 3000:3000 -v ./:/app:Z -v /app/node_modules --env-file .env.local gw1builds:dev
+
+# Test image (runs lint + build during podman build)
+podman build --target test -t gw1builds:test --build-arg-file .env.local .
+
+# Production
+podman build -t gw1builds:prod --build-arg-file .env.local .
+podman run --rm -it -p 3000:3000 --env-file .env.local gw1builds:prod
+```
+
 ## Project Structure
 
 ```
