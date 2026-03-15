@@ -32,6 +32,8 @@ export interface ProfessionIconProps extends React.HTMLAttributes<HTMLSpanElemen
   profession: ProfessionKey
   /** Icon size variant */
   size?: keyof typeof iconSizes
+  /** Disable native browser title tooltip */
+  hideTitle?: boolean
 }
 
 /**
@@ -45,7 +47,10 @@ export interface ProfessionIconProps extends React.HTMLAttributes<HTMLSpanElemen
  * <ProfessionIcon profession="warrior" size="lg" />
  */
 export const ProfessionIcon = forwardRef<HTMLSpanElement, ProfessionIconProps>(
-  ({ className, profession, size = 'md', style, ...props }, ref) => {
+  (
+    { className, profession, size = 'md', style, hideTitle = false, ...props },
+    ref
+  ) => {
     const prof = getProfession(profession)
     const fontChar = PROFESSION_FONT_CHARS[profession] ?? '?'
 
@@ -62,7 +67,7 @@ export const ProfessionIcon = forwardRef<HTMLSpanElement, ProfessionIconProps>(
           color: prof?.color ?? '#a8a8a8',
           ...style,
         }}
-        title={prof?.name}
+        title={hideTitle ? undefined : prof?.name}
         {...props}
       >
         {fontChar}
